@@ -20,6 +20,11 @@ export const ARAC_BILGISI = {
     ikon: "🏥",
     aciklama: "OpenStreetMap ile en yakın hastane/eczane",
   },
+  hesap_makinesi: {
+    etiket: "Hesap Makinesi",
+    ikon: "🧮",
+    aciklama: "Ayrı Python süreciyle (subprocess) hesaplama",
+  },
 };
 
 export function aracBilgisi(ad) {

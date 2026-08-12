@@ -26,6 +26,10 @@ buranın odağıdır.
 |--------------------------------------|-------------------|
 | ![RAG](docs/screenshots/03_rag_inme.png) | ![Düşük](docs/screenshots/04_dusuk_bogaz.png) |
 
+| 🧮 Hesap makinesi (subprocess — VKİ) | 🏥 Yakın sağlık kuruluşu |
+|--------------------------------------|--------------------------|
+| ![Hesap](docs/screenshots/06_hesap_vki.png) | ![Hastane](docs/screenshots/05_hastane_ankara.png) |
+
 ---
 
 ## 🎯 Senaryo
@@ -55,7 +59,7 @@ Kullanıcı (Terminal ya da Next.js arayüzü)
         ▼
    ollama_client.py        ← Ollama HTTP API (sohbet: qwen2.5, gömme: embeddinggemma)
         │
-        ├── tools.py  ──────► 4 araç (aşağıda)
+        ├── tools.py  ──────► 5 araç (aşağıda)
         │
         └── triyaj_rag.py ──► ChromaDB (49.667 parça) + iki kapılı grounding
 ```
@@ -76,14 +80,16 @@ Kullanıcı (Terminal ya da Next.js arayüzü)
 
 ## 🛠️ Araçlar (Tool Calling)
 
-Ödevin gereksinimlerini karşılayan **4 araç**:
+Ödevin gereksinimlerini karşılayan **5 araç** — zorunlu 2 türün (senaryoya özel +
+internet araması) yanı sıra **3 opsiyonun da hepsi** (RAG, harici API, kod yürütme):
 
 | Araç | Tür | Ne yapar |
 |------|-----|----------|
-| `aciliyet_degerlendir` | 🎯 **Senaryoya özel + kod yürütme** | Şikâyeti kural tabanlı **kırmızı/sarı bayrak** puanlamasıyla değerlendirir; aciliyet düzeyi + önerilen bölüm döner. Deterministiktir. |
+| `aciliyet_degerlendir` | 🎯 **Senaryoya özel** | Şikâyeti kural tabanlı **kırmızı/sarı bayrak** puanlamasıyla değerlendirir; aciliyet düzeyi + önerilen bölüm döner. Deterministiktir. |
 | `tibbi_bilgi_ara` | 📚 **RAG / Vektör DB** | Gerçek hastane makalelerinden (ChromaDB) topraklanmış cevap üretir. |
 | `internet_arama` | 🔎 **Web araması** | DuckDuckGo (yedek: Wikipedia) ile güncel/genel bilgi. API anahtarı gerektirmez. |
 | `yakin_saglik_kurulusu` | 🏥 **Harici API** | OpenStreetMap (Nominatim + Overpass) ile şehirdeki hastane/eczaneleri listeler. Anahtar gerektirmez. |
+| `hesap_makinesi` | 🧮 **Kod yürütme (subprocess)** | Aritmetik ifadeyi (VKİ, yüzde, doz vb.) güvenlik süzgecinden geçirip **ayrı bir Python süreciyle** hesaplar. |
 
 ---
 
@@ -99,8 +105,12 @@ seçme oranı):
 | **Kısa, net, madde madde istem** | **15 / 15** ✅ |
 
 Bu yüzden [`chat.py`](chat.py) içindeki `SYSTEM_PROMPT` bilinçli olarak **kısa**
-tutulmuştur: rol + sınır + 4 net araç kuralı. Güvenlik kuralları (tanı koyma,
+tutulmuştur: rol + sınır + 5 net araç kuralı. Güvenlik kuralları (tanı koyma,
 sonucu aynen aktar) korunurken istem olabildiğince yalın bırakıldı.
+
+Ayrıca istemin başına **"YALNIZCA Türkçe yanıt ver"** kilidi eklendi; qwen
+modelleri zaman zaman cevabın ortasında İngilizce/Çince'ye kayabiliyordu, bu tek
+satır bunu engelliyor.
 
 > 💡 Ayrıca daha akıcı Türkçe ve daha kararlı araç çağırma için varsayılan model
 > **`qwen2.5:14b`** seçildi; daha hafif makinelerde `qwen2.5:7b` de çalışır
@@ -241,6 +251,26 @@ gösterir.
    - [Vikipedi — Kuantum hesaplama](https://tr.wikipedia.org/...)
 ```
 
+### 6) Hesaplama → `hesap_makinesi` (subprocess ile kod yürütme)
+```text
+👤 boyum 1.75 m, kilom 72, vücut kitle indeksimi hesaplar mısın?
+   🔧 [araç] hesap_makinesi({islem: "72 / (1.75 * 1.75)"})
+   ↩︎  [sonuç] 72 / (1.75 * 1.75) = 23.5102       (ayrı Python süreciyle)
+🤖 Vücut kitle endeksiniz (VKİ) 23,51 olarak hesaplandı; bu değer normal VKİ
+   aralığının alt sınırında yer alır. Kesin değerlendirme için bir sağlık
+   profesyoneli ile görüşmenizi öneririm.
+```
+
+> 🔐 **Güvenlik:** İfade önce katı bir beyaz listeden geçer; `__import__("os")…`
+> gibi kod denemeleri çalıştırılmaz. Hesap 5 sn zaman aşımıyla `subprocess`
+> içinde yapılır.
+
+### Alan dışı / grounding reddi
+```text
+👤 (tibbi_bilgi_ara) Mars kolonisinde grip nasıl tedavi edilir?
+🤖 Bu konuda bilgi tabanımda güvenilir bir bilgi bulunmuyor.
+```
+
 ---
 
 ## 🖥️ Web Arayüzü (Next.js + Tailwind, Atomic Design)
@@ -258,9 +288,9 @@ web/components/
   pages/       ChatPage   (durum yönetimi)
 ```
 
-Arayüz, modelin **hangi araçları çağırdığını** çip olarak gösterir ve
+Arayüz, modelin **hangi araçları çağırdığını** çip olarak gösterir,
 `aciliyet_degerlendir` sonucundaki aciliyet düzeyini renkli rozetle (🔴/🟠/🟢)
-öne çıkarır.
+öne çıkarır ve cevaptaki **kaynak linklerini tıklanabilir** hâle getirir.
 
 ---
 

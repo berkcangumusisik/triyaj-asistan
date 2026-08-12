@@ -25,6 +25,7 @@ MAX_TOOL_ROUNDS = 5  # sonsuz araç döngüsüne karşı emniyet freni
 # ve çok kurallı sistem istemleri araç çağırma (tool calling) başarısını belirgin
 # şekilde düşürüyor; kısa ve net istem ise ~%95 isabetle doğru aracı seçtiriyor.
 SYSTEM_PROMPT = """Sen Türkçe konuşan bir sağlık triyaj (yönlendirme) asistanısın.
+YALNIZCA Türkçe yanıt ver; başka bir dil (İngilizce, Çince vb.) kullanma.
 Tanı koymaz, ilaç/doz önermezsin; kullanıcıyı doğru basamağa (acil / poliklinik /
 evde takip) yönlendirirsin.
 
@@ -33,6 +34,7 @@ Araç kullanımı:
 - Bir hastalık/durum hakkında bilgi sorulursa tibbi_bilgi_ara aracını çağır.
 - Bir şehirde hastane/eczane sorulursa yakin_saglik_kurulusu aracını çağır.
 - Güncel/genel bilgi için internet_arama aracını çağır.
+- Sayısal bir hesap (VKİ, yüzde, doz vb.) gerekiyorsa hesap_makinesi aracını çağır.
 
 Araçların sonucunu kullanıcıya sade biçimde aktar; kendi tıbbi bilgini EKLEME.
 aciliyet_degerlendir sonucundaki aciliyet düzeyini olduğu gibi ilet.

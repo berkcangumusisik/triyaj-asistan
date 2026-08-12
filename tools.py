@@ -18,6 +18,8 @@ TOOL_SCHEMAS listesi ise modele "elinde şu araçlar var" demenin JSON hâlidir.
 
 import html
 import re
+import subprocess
+import sys
 
 import requests
 
@@ -263,6 +265,44 @@ def yakin_saglik_kurulusu(sehir: str, tur: str = "hastane") -> str:
 
 
 # ---------------------------------------------------------------------------
+# 5) KOD YÜRÜTME: hesap makinesi (ayrı bir Python süreci -> subprocess)
+# ---------------------------------------------------------------------------
+# Modelin ürettiği aritmetik ifade, GÜVENLİK için önce katı bir beyaz listeden
+# geçirilir (yalnızca sayı ve temel operatörler), sonra AYRI bir Python süreci
+# içinde çalıştırılır. Böylece hem "kod yürütme (subprocess)" hem de "hesap
+# makinesi" gereksinimi karşılanır. Sağlık bağlamında VKİ (kilo / boy^2), sıvı
+# ihtiyacı veya kiloya göre doz gibi hesaplarda işe yarar.
+_GUVENLI_IFADE = re.compile(r"^[0-9\.\+\-\*\/\%\(\)\s]+$")
+
+
+def hesap_makinesi(islem: str) -> str:
+    """Bir aritmetik ifadeyi ayrı bir Python süreci (subprocess) ile hesaplar."""
+    ifade = (islem or "").strip()
+    if not ifade:
+        return "Hesaplanacak bir işlem verilmedi."
+    # Güvenlik kapısı: yalnızca sayılar ve + - * / % ( ) . karakterlerine izin ver.
+    if not _GUVENLI_IFADE.match(ifade):
+        return (
+            "Güvenlik nedeniyle yalnızca sayılar ve + - * / % ( ) işlemleri "
+            "hesaplanabilir. Örnek: (72 / (1.75 * 1.75))"
+        )
+    kod = f"print(round(({ifade}), 4))"
+    try:
+        sonuc = subprocess.run(
+            [sys.executable, "-c", kod],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except subprocess.TimeoutExpired:
+        return "Hesaplama zaman aşımına uğradı."
+    if sonuc.returncode != 0:
+        hata = (sonuc.stderr or "").strip().splitlines()
+        return f"Hesaplama yapılamadı: {hata[-1] if hata else 'geçersiz ifade'}"
+    return f"{ifade} = {sonuc.stdout.strip()}"
+
+
+# ---------------------------------------------------------------------------
 # Araç kayıt defteri ve modele sunulan JSON şemaları
 # ---------------------------------------------------------------------------
 TOOLS = {
@@ -270,6 +310,7 @@ TOOLS = {
     "tibbi_bilgi_ara": tibbi_bilgi_ara,
     "internet_arama": internet_arama,
     "yakin_saglik_kurulusu": yakin_saglik_kurulusu,
+    "hesap_makinesi": hesap_makinesi,
 }
 
 TOOL_SCHEMAS = [
@@ -351,6 +392,27 @@ TOOL_SCHEMAS = [
                     "tur": {"type": "string", "description": "'hastane' ya da 'eczane' (varsayılan hastane)"},
                 },
                 "required": ["sehir"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "hesap_makinesi",
+            "description": (
+                "Sayısal bir hesap gerektiğinde kullan (örn. VKİ = kilo / (boy*boy), "
+                "sıvı ihtiyacı, yüzde). Aritmetik ifadeyi 'islem' alanına ver; hesap "
+                "ayrı bir Python süreciyle yapılır."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "islem": {
+                        "type": "string",
+                        "description": "Aritmetik ifade, örn. '72 / (1.75 * 1.75)'",
+                    },
+                },
+                "required": ["islem"],
             },
         },
     },

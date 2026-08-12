@@ -1,6 +1,7 @@
 import UrgencyBadge from "@/components/atoms/UrgencyBadge";
 import ToolChip from "@/components/molecules/ToolChip";
 import { aciliyetDuzeyi } from "@/lib/tools";
+import { metinBicimle } from "@/lib/format";
 
 // Molekül: tek bir sohbet balonu (kullanıcı ya da asistan).
 // Asistan balonunda, çağrılan araçlar ve varsa aciliyet rozeti gösterilir.
@@ -32,7 +33,7 @@ export default function MessageBubble({ role, text, tools = [] }) {
               : "rounded-bl-md border border-slate-100 bg-white text-slate-800"
           }`}
         >
-          {text}
+          {kullanici ? text : metinBicimle(text)}
         </div>
       </div>
     </div>
