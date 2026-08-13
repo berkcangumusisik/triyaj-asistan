@@ -1,6 +1,6 @@
 # 🏥 Triyaj Asistanı
 
-**Yerel (local) bir dil modeli üzerinde çalışan, Türkçe konuşan sağlık *triyaj*
+**Yerel bir dil modeli üzerinde çalışan, Türkçe konuşan sağlık *triyaj*
 (yönlendirme) asistanı.** Kullanıcının şikâyetini anlar, **aciliyet düzeyini**
 belirler (🔴 acil / 🟠 bugün / 🟢 düşük), doğru **bölüme** yönlendirir ve
 gerektiğinde **gerçek hastane makalelerinden** bilgi getirir.
